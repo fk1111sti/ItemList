@@ -8,10 +8,6 @@
 <meta name="description" content="部屋ごとに購入予定のアイテムを管理し、合計金額を表示するアプリ">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="買い物リスト">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -26,39 +22,10 @@
       <h1>部屋別買い物リスト</h1>
     </div>
     <button id="installBtn" class="btn btn-primary btn-small hidden">ホーム画面に追加</button>
-    <div class="auth-area" id="authArea">
-      <button id="googleSignInBtn" class="btn btn-ghost">Googleでログイン</button>
-      <div id="signedInInfo" class="signed-in-info hidden">
-        <span id="userEmail" class="user-email"></span>
-        <button id="signOutBtn" class="btn btn-ghost btn-small">ログアウト</button>
-      </div>
-    </div>
   </div>
 </header>
 
 <main class="container">
-
-  <div id="iosInstallHint" class="ios-install-hint hidden">
-    共有ボタン <span class="ios-share-icon">⬆️</span> から「ホーム画面に追加」を選ぶと、アプリのように使えます。
-    <button id="iosHintClose" class="btn btn-ghost btn-small">閉じる</button>
-  </div>
-
-  <section class="sync-panel" id="syncPanel">
-    <div class="sync-panel-row">
-      <div class="sync-status" id="syncStatus">
-        <span class="tag-dot"></span>
-        <span id="syncStatusText">未接続 — ログインするとスプレッドシートと共有できます</span>
-      </div>
-    </div>
-    <div class="sync-panel-row sync-actions hidden" id="syncActions">
-      <input type="text" id="sheetIdInput" placeholder="既存のスプレッドシートID/URLを貼り付け（他端末と共有する場合）">
-      <button id="connectSheetBtn" class="btn btn-secondary btn-small">接続</button>
-      <button id="createSheetBtn" class="btn btn-secondary btn-small">新規作成</button>
-      <button id="pushBtn" class="btn btn-primary btn-small" disabled>書き出す ↑</button>
-      <button id="pullBtn" class="btn btn-secondary btn-small" disabled>読み込む ↓</button>
-      <a id="sheetLink" href="#" target="_blank" rel="noopener" class="sheet-link hidden">スプレッドシートを開く ↗</a>
-    </div>
-  </section>
 
   <div class="rooms-header">
     <h2>部屋一覧</h2>
@@ -119,9 +86,6 @@
   </div>
 </template>
 
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://apis.google.com/js/api.js" async defer></script>
-<script src="config.js"></script>
 <script src="app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {

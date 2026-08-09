@@ -1,14 +1,10 @@
 /* ==========================================================
    部屋別買い物リスト — app.js
-   - ローカル保存(localStorage)を正としつつ、Googleスプレッドシートに
-     書き出し / 読み込みすることで複数端末（Android / iPhone等）と
-     データを共有できるようにする。
+   - Android端末1台での利用を想定した、ローカル保存(localStorage)のみの
+     シンプル版。外部サービス（Googleログイン等）への依存はなし。
    ========================================================== */
 
 const STORAGE_KEY = 'roomShoppingList_v1';
-const SHEET_ID_KEY = 'roomShoppingList_sheetId';
-const SHEET_TAB_NAME = '買い物リスト';
-const SHEET_HEADER = ['部屋名', '商品名', 'URL', '個数', '金額（1個あたり）', '小計'];
 
 // file:// で直接開いた場合など、localStorageが使えない/例外を投げる環境があるため、
 // 必ずこのヘルパー経由でアクセスする（ここで例外が漏れるとスクリプト全体が
@@ -21,11 +17,6 @@ function safeSet(key, value) {
 }
 
 let state = loadState();
-let tokenClient = null;
-let accessToken = null;
-let gapiReady = false;
-let gisReady = false;
-let currentSheetId = safeGet(SHEET_ID_KEY);
 
 /* ---------------- 状態管理 ---------------- */
 
@@ -221,17 +212,11 @@ document.getElementById('addRoomBtn').addEventListener('click', () => {
 });
 
 /* ==========================================================
-   PWA インストール導線
+   PWA インストール導線（Android / Chrome）
    ========================================================== */
 
 let deferredInstallPrompt = null;
 const installBtn = document.getElementById('installBtn');
-const iosInstallHint = document.getElementById('iosInstallHint');
-const iosHintClose = document.getElementById('iosHintClose');
-
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-}
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -251,244 +236,6 @@ window.addEventListener('appinstalled', () => {
   installBtn.classList.add('hidden');
 });
 
-(function maybeShowIosHint() {
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const dismissed = safeGet('iosInstallHintDismissed');
-  if (isIos && !isStandalone() && !dismissed) {
-    iosInstallHint.classList.remove('hidden');
-  }
-})();
+/* ---------------- 初期表示 ---------------- */
 
-iosHintClose.addEventListener('click', () => {
-  iosInstallHint.classList.add('hidden');
-  safeSet('iosInstallHintDismissed', '1');
-});
-
-/* ==========================================================
-   Google ログイン & スプレッドシート連携
-   ========================================================== */
-
-const syncStatusText = document.getElementById('syncStatusText');
-const syncTagDot = document.querySelector('.tag-dot');
-const syncActions = document.getElementById('syncActions');
-const googleSignInBtn = document.getElementById('googleSignInBtn');
-const signedInInfo = document.getElementById('signedInInfo');
-const userEmailEl = document.getElementById('userEmail');
-const signOutBtn = document.getElementById('signOutBtn');
-const sheetIdInput = document.getElementById('sheetIdInput');
-const connectSheetBtn = document.getElementById('connectSheetBtn');
-const createSheetBtn = document.getElementById('createSheetBtn');
-const pushBtn = document.getElementById('pushBtn');
-const pullBtn = document.getElementById('pullBtn');
-const sheetLink = document.getElementById('sheetLink');
-
-function isConfigured() {
-  return window.APP_CONFIG &&
-    APP_CONFIG.CLIENT_ID && !APP_CONFIG.CLIENT_ID.startsWith('YOUR_') &&
-    APP_CONFIG.API_KEY && !APP_CONFIG.API_KEY.startsWith('YOUR_');
-}
-
-window.addEventListener('load', () => {
-  render();
-
-  if (!isConfigured()) {
-    syncStatusText.textContent = '未設定 — config.js に Google の CLIENT_ID / API_KEY を設定すると同期できます';
-    googleSignInBtn.disabled = true;
-    return;
-  }
-
-  initGapi();
-  initGis();
-});
-
-function initGapi() {
-  const check = setInterval(() => {
-    if (window.gapi) {
-      clearInterval(check);
-      gapi.load('client', async () => {
-        await gapi.client.init({
-          apiKey: APP_CONFIG.API_KEY,
-          discoveryDocs: ['https://sheets.googleapis.com/$discovery/rest?version=v4'],
-        });
-        gapiReady = true;
-      });
-    }
-  }, 100);
-}
-
-function initGis() {
-  const check = setInterval(() => {
-    if (window.google && google.accounts && google.accounts.oauth2) {
-      clearInterval(check);
-      tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: APP_CONFIG.CLIENT_ID,
-        scope: 'https://www.googleapis.com/auth/spreadsheets',
-        callback: (resp) => {
-          if (resp.error) {
-            syncStatusText.textContent = 'ログインに失敗しました: ' + resp.error;
-            return;
-          }
-          accessToken = resp.access_token;
-          onSignedIn();
-        },
-      });
-      gisReady = true;
-    }
-  }, 100);
-}
-
-googleSignInBtn.addEventListener('click', () => {
-  if (!tokenClient) return;
-  tokenClient.requestAccessToken({ prompt: 'consent' });
-});
-
-signOutBtn.addEventListener('click', () => {
-  if (accessToken) {
-    google.accounts.oauth2.revoke(accessToken, () => {});
-  }
-  accessToken = null;
-  googleSignInBtn.classList.remove('hidden');
-  signedInInfo.classList.add('hidden');
-  syncActions.classList.add('hidden');
-  pushBtn.disabled = true;
-  pullBtn.disabled = true;
-  syncTagDot.classList.remove('on');
-  syncStatusText.textContent = '未接続 — ログインするとスプレッドシートと共有できます';
-});
-
-async function onSignedIn() {
-  gapi.client.setToken({ access_token: accessToken });
-  googleSignInBtn.classList.add('hidden');
-  signedInInfo.classList.remove('hidden');
-  syncActions.classList.remove('hidden');
-  syncTagDot.classList.add('on');
-
-  try {
-    const info = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: 'Bearer ' + accessToken },
-    }).then(r => r.json());
-    userEmailEl.textContent = info.email || '';
-  } catch (e) { /* ignore */ }
-
-  if (currentSheetId) {
-    sheetIdInput.value = currentSheetId;
-    setConnected(currentSheetId);
-    syncStatusText.textContent = '接続済み — 書き出し/読み込みができます';
-  } else {
-    syncStatusText.textContent = 'ログイン済み — 新規作成するか既存のシートIDを入力してください';
-  }
-}
-
-function extractSheetId(input) {
-  const m = input.match(/\/d\/([a-zA-Z0-9-_]+)/);
-  return m ? m[1] : input.trim();
-}
-
-function setConnected(sheetId) {
-  currentSheetId = sheetId;
-  safeSet(SHEET_ID_KEY, sheetId);
-  pushBtn.disabled = false;
-  pullBtn.disabled = false;
-  sheetLink.href = `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
-  sheetLink.classList.remove('hidden');
-  syncTagDot.classList.add('on');
-}
-
-connectSheetBtn.addEventListener('click', async () => {
-  const raw = sheetIdInput.value.trim();
-  if (!raw) { alert('スプレッドシートIDまたはURLを入力してください'); return; }
-  const id = extractSheetId(raw);
-  syncStatusText.textContent = '接続を確認しています…';
-  try {
-    await gapi.client.sheets.spreadsheets.get({ spreadsheetId: id });
-    setConnected(id);
-    syncStatusText.textContent = '接続済み — 書き出し/読み込みができます';
-  } catch (e) {
-    syncStatusText.textContent = '接続に失敗しました。IDやアクセス権限を確認してください';
-  }
-});
-
-createSheetBtn.addEventListener('click', async () => {
-  syncStatusText.textContent = 'スプレッドシートを作成しています…';
-  try {
-    const res = await gapi.client.sheets.spreadsheets.create({
-      properties: { title: '部屋別買い物リスト' },
-      sheets: [{ properties: { title: SHEET_TAB_NAME } }],
-    });
-    const id = res.result.spreadsheetId;
-    setConnected(id);
-    sheetIdInput.value = id;
-    await pushToSheet();
-    syncStatusText.textContent = '新規作成し、現在のデータを書き出しました';
-  } catch (e) {
-    console.error(e);
-    syncStatusText.textContent = '作成に失敗しました';
-  }
-});
-
-pushBtn.addEventListener('click', pushToSheet);
-pullBtn.addEventListener('click', pullFromSheet);
-
-async function pushToSheet() {
-  if (!currentSheetId) return;
-  syncStatusText.textContent = '書き出し中…';
-  const rows = [SHEET_HEADER];
-  state.rooms.forEach(room => {
-    if (room.items.length === 0) {
-      rows.push([room.name, '', '', '', '', '']);
-    }
-    room.items.forEach(item => {
-      const subtotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
-      rows.push([room.name, item.name, item.url, item.qty, item.price, subtotal]);
-    });
-  });
-  try {
-    await gapi.client.sheets.spreadsheets.values.clear({
-      spreadsheetId: currentSheetId, range: SHEET_TAB_NAME,
-    });
-    await gapi.client.sheets.spreadsheets.values.update({
-      spreadsheetId: currentSheetId,
-      range: `${SHEET_TAB_NAME}!A1`,
-      valueInputOption: 'USER_ENTERED',
-      resource: { values: rows },
-    });
-    syncStatusText.textContent = '書き出しが完了しました';
-  } catch (e) {
-    console.error(e);
-    syncStatusText.textContent = '書き出しに失敗しました';
-  }
-}
-
-async function pullFromSheet() {
-  if (!currentSheetId) return;
-  if (!confirm('スプレッドシートの内容でこの端末のデータを上書きします。よろしいですか？')) return;
-  syncStatusText.textContent = '読み込み中…';
-  try {
-    const res = await gapi.client.sheets.spreadsheets.values.get({
-      spreadsheetId: currentSheetId, range: SHEET_TAB_NAME,
-    });
-    const rows = res.result.values || [];
-    const dataRows = rows.slice(1); // ヘッダーを除く
-    const roomsMap = new Map();
-    dataRows.forEach(r => {
-      const [roomName, itemName, url, qty, price] = r;
-      if (!roomName) return;
-      if (!roomsMap.has(roomName)) {
-        roomsMap.set(roomName, { id: uid(), name: roomName, items: [] });
-      }
-      if (itemName) {
-        roomsMap.get(roomName).items.push({
-          id: uid(), name: itemName || '', url: url || '',
-          qty: Number(qty) || 0, price: Number(price) || 0,
-        });
-      }
-    });
-    state = { rooms: Array.from(roomsMap.values()) };
-    saveState();
-    render();
-    syncStatusText.textContent = '読み込みが完了しました';
-  } catch (e) {
-    console.error(e);
-    syncStatusText.textContent = '読み込みに失敗しました';
-  }
-}
+render();

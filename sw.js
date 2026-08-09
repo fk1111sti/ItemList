@@ -1,8 +1,7 @@
 // 部屋別買い物リスト — Service Worker
 // アプリ本体のファイルをキャッシュし、オフラインでも起動できるようにする。
-// Googleログイン/スプレッドシートAPIなど外部通信はキャッシュしない（常にネットワーク優先）。
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `room-shopping-list-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -10,7 +9,6 @@ const APP_SHELL = [
   './index.html',
   './style.css',
   './app.js',
-  './config.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -35,7 +33,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // 同一オリジンのアプリ本体だけを対象にする。外部API（Google等）は素通し。
+  // 同一オリジンのアプリ本体だけを対象にする。外部リソース（フォント等）は素通し。
   if (url.origin !== self.location.origin) return;
   if (event.request.method !== 'GET') return;
 
