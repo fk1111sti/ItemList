@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>部屋別買い物リスト</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">間取</span>
+      <h1>部屋別買い物リスト</h1>
+    </div>
+    <div class="auth-area" id="authArea">
+      <button id="googleSignInBtn" class="btn btn-ghost">Googleでログイン</button>
+      <div id="signedInInfo" class="signed-in-info hidden">
+        <span id="userEmail" class="user-email"></span>
+        <button id="signOutBtn" class="btn btn-ghost btn-small">ログアウト</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="sync-panel" id="syncPanel">
+    <div class="sync-panel-row">
+      <div class="sync-status" id="syncStatus">
+        <span class="tag-dot"></span>
+        <span id="syncStatusText">未接続 — ログインするとスプレッドシートと共有できます</span>
+      </div>
+    </div>
+    <div class="sync-panel-row sync-actions hidden" id="syncActions">
+      <input type="text" id="sheetIdInput" placeholder="既存のスプレッドシートID/URLを貼り付け（他端末と共有する場合）">
+      <button id="connectSheetBtn" class="btn btn-secondary btn-small">接続</button>
+      <button id="createSheetBtn" class="btn btn-secondary btn-small">新規作成</button>
+      <button id="pushBtn" class="btn btn-primary btn-small" disabled>書き出す ↑</button>
+      <button id="pullBtn" class="btn btn-secondary btn-small" disabled>読み込む ↓</button>
+      <a id="sheetLink" href="#" target="_blank" rel="noopener" class="sheet-link hidden">スプレッドシートを開く ↗</a>
+    </div>
+  </section>
+
+  <div class="rooms-header">
+    <h2>部屋一覧</h2>
+    <button id="addRoomBtn" class="btn btn-primary">＋ 部屋を追加</button>
+  </div>
+
+  <div id="roomsContainer" class="rooms-container"></div>
+
+  <p id="emptyState" class="empty-state hidden">
+    まだ部屋がありません。「＋ 部屋を追加」から始めましょう。
+  </p>
+
+</main>
+
+<footer class="grand-total-bar">
+  <div class="grand-total-inner">
+    <span class="grand-total-label">全体の合計</span>
+    <span class="grand-total-value"><span class="yen">¥</span><span id="grandTotal">0</span></span>
+  </div>
+</footer>
+
+<template id="roomTemplate">
+  <section class="room-card">
+    <div class="room-card-tag">
+      <span class="room-card-tag-label">小計</span>
+      <span class="room-card-tag-value"><span class="yen">¥</span><span class="room-total">0</span></span>
+    </div>
+    <div class="room-header">
+      <input type="text" class="room-name-input" placeholder="部屋名（例：リビング）">
+      <button class="btn btn-ghost btn-small delete-room-btn" title="この部屋を削除">削除</button>
+    </div>
+    <div class="item-table">
+      <div class="item-table-head">
+        <span>商品名</span>
+        <span>URL</span>
+        <span>個数</span>
+        <span>金額（1個あたり）</span>
+        <span>小計</span>
+        <span></span>
+      </div>
+      <div class="item-list"></div>
+    </div>
+    <button class="btn btn-secondary btn-small add-item-btn">＋ アイテムを追加</button>
+  </section>
+</template>
+
+<template id="itemTemplate">
+  <div class="item-row">
+    <input type="text" class="item-name" placeholder="商品名">
+    <div class="item-url-wrap">
+      <input type="url" class="item-url" placeholder="https://...">
+      <span class="url-fetch-status"></span>
+    </div>
+    <input type="number" class="item-qty" min="0" step="1" value="1">
+    <input type="number" class="item-price" min="0" step="1" placeholder="0">
+    <span class="item-subtotal"><span class="yen">¥</span><span class="item-subtotal-value">0</span></span>
+    <button class="btn btn-ghost btn-small delete-item-btn" title="削除">✕</button>
+  </div>
+</template>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js" async defer></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
