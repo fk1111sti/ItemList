@@ -4,7 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>部屋別買い物リスト</title>
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#2F5D8A">
+<meta name="description" content="部屋ごとに購入予定のアイテムを管理し、合計金額を表示するアプリ">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="買い物リスト">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -18,6 +25,7 @@
       <span class="brand-mark">間取</span>
       <h1>部屋別買い物リスト</h1>
     </div>
+    <button id="installBtn" class="btn btn-primary btn-small hidden">ホーム画面に追加</button>
     <div class="auth-area" id="authArea">
       <button id="googleSignInBtn" class="btn btn-ghost">Googleでログイン</button>
       <div id="signedInInfo" class="signed-in-info hidden">
@@ -29,6 +37,11 @@
 </header>
 
 <main class="container">
+
+  <div id="iosInstallHint" class="ios-install-hint hidden">
+    共有ボタン <span class="ios-share-icon">⬆️</span> から「ホーム画面に追加」を選ぶと、アプリのように使えます。
+    <button id="iosHintClose" class="btn btn-ghost btn-small">閉じる</button>
+  </div>
 
   <section class="sync-panel" id="syncPanel">
     <div class="sync-panel-row">
@@ -110,5 +123,12 @@
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW登録失敗', e));
+    });
+  }
+</script>
 </body>
 </html>

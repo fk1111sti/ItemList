@@ -206,6 +206,50 @@ document.getElementById('addRoomBtn').addEventListener('click', () => {
 });
 
 /* ==========================================================
+   PWA インストール導線
+   ========================================================== */
+
+let deferredInstallPrompt = null;
+const installBtn = document.getElementById('installBtn');
+const iosInstallHint = document.getElementById('iosInstallHint');
+const iosHintClose = document.getElementById('iosHintClose');
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  installBtn.classList.remove('hidden');
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installBtn.classList.add('hidden');
+});
+
+window.addEventListener('appinstalled', () => {
+  installBtn.classList.add('hidden');
+});
+
+(function maybeShowIosHint() {
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const dismissed = localStorage.getItem('iosInstallHintDismissed');
+  if (isIos && !isStandalone() && !dismissed) {
+    iosInstallHint.classList.remove('hidden');
+  }
+})();
+
+iosHintClose.addEventListener('click', () => {
+  iosInstallHint.classList.add('hidden');
+  localStorage.setItem('iosInstallHintDismissed', '1');
+});
+
+/* ==========================================================
    Google ログイン & スプレッドシート連携
    ========================================================== */
 

@@ -93,6 +93,19 @@ body{
 /* Container */
 .container{max-width:900px; margin:0 auto; padding:20px 16px 40px;}
 
+.ios-install-hint{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:#FFF6E6;
+  border:1px solid var(--amber);
+  color:#7A5714;
+  font-size:13px;
+  border-radius:var(--radius);
+  padding:10px 12px;
+  margin-bottom:16px;
+}
+.ios-share-icon{font-size:14px;}
+.ios-install-hint .btn{margin-left:auto;}
+
 /* Sync panel */
 .sync-panel{
   background:var(--paper-raised);
