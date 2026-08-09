@@ -1,18 +1,1 @@
-{
-  "name": "部屋別買い物リスト",
-  "short_name": "買い物リスト",
-  "description": "部屋ごとに購入予定のアイテムを管理し、合計金額を表示するアプリ",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#FAF7F1",
-  "theme_color": "#2F5D8A",
-  "lang": "ja",
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
-}
+{"name":"部屋別買い物リスト","short_name":"買い物リスト","start_url":"./","scope":"./","display":"standalone","orientation":"portrait-primary","background_color":"#f7f4ed","theme_color":"#2f5d8a","lang":"ja"}
