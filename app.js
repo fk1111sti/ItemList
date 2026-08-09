@@ -10,25 +10,40 @@ const SHEET_ID_KEY = 'roomShoppingList_sheetId';
 const SHEET_TAB_NAME = '買い物リスト';
 const SHEET_HEADER = ['部屋名', '商品名', 'URL', '個数', '金額（1個あたり）', '小計'];
 
+// file:// で直接開いた場合など、localStorageが使えない/例外を投げる環境があるため、
+// 必ずこのヘルパー経由でアクセスする（ここで例外が漏れるとスクリプト全体が
+// 途中で止まり、ボタンのイベント登録すら行われなくなる）。
+function safeGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function safeSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+}
+
 let state = loadState();
 let tokenClient = null;
 let accessToken = null;
 let gapiReady = false;
 let gisReady = false;
-let currentSheetId = localStorage.getItem(SHEET_ID_KEY) || null;
+let currentSheetId = safeGet(SHEET_ID_KEY);
 
 /* ---------------- 状態管理 ---------------- */
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = safeGet(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) { console.warn('state load failed', e); }
   return { rooms: [] };
 }
 
+let storageWarned = false;
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const ok = safeSet(STORAGE_KEY, JSON.stringify(state));
+  if (!ok && !storageWarned) {
+    storageWarned = true;
+    console.warn('ローカル保存が使えない環境のようです（file://で直接開いていませんか？）。ローカルサーバー経由で開くことを推奨します。');
+  }
 }
 
 function uid() {
@@ -238,7 +253,7 @@ window.addEventListener('appinstalled', () => {
 
 (function maybeShowIosHint() {
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const dismissed = localStorage.getItem('iosInstallHintDismissed');
+  const dismissed = safeGet('iosInstallHintDismissed');
   if (isIos && !isStandalone() && !dismissed) {
     iosInstallHint.classList.remove('hidden');
   }
@@ -246,7 +261,7 @@ window.addEventListener('appinstalled', () => {
 
 iosHintClose.addEventListener('click', () => {
   iosInstallHint.classList.add('hidden');
-  localStorage.setItem('iosInstallHintDismissed', '1');
+  safeSet('iosInstallHintDismissed', '1');
 });
 
 /* ==========================================================
@@ -371,7 +386,7 @@ function extractSheetId(input) {
 
 function setConnected(sheetId) {
   currentSheetId = sheetId;
-  localStorage.setItem(SHEET_ID_KEY, sheetId);
+  safeSet(SHEET_ID_KEY, sheetId);
   pushBtn.disabled = false;
   pullBtn.disabled = false;
   sheetLink.href = `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
